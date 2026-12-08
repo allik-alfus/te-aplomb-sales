@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zOYcRPL6Sqe2bailvEXTx598fY7IG3sVZSbASN/lXZQ='; style-src 'sha256-UINgyyRv5iV/C/yCyrKFmcFhtnym/+R9NwS3kfSxG9E='; img-src 'self' data:; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tLEJgfxmkl3vbcGmkpdXyC32mrIOcv0KGDmbmfD9/Ps='; style-src 'sha256-UINgyyRv5iV/C/yCyrKFmcFhtnym/+R9NwS3kfSxG9E='; img-src 'self' data:; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f2ec">
 <meta name="robots" content="noindex, nofollow">
@@ -289,11 +289,11 @@ function dollars(c) {
 // Made to order has none of them. The body's numbers and the muslin's letters match the printed measuring guide
 // (measuring/), which reads them here.
 var ORDER_FORM = [
-  ['Style', [['style', 'Style name'], ['size', 'Style size']]],
+  ['Style', [['how', 'Maker, read first'], ['style', 'Style name'], ['size', 'Style size']]],
   ['Materials', [['leather', 'Leather article'], ['leatherColor', 'Leather color'], ['lining', 'Lining type'], ['liningColor', 'Lining color']]],
   ['Trims', [['zipColor', 'Zipper color'], ['zipSize', 'Zipper size'], ['zipTape', 'Zipper tape']]],
   ['Fit', [['fFit', 'Fit wanted', 'close, regular or roomy'], ['fUnder', 'Worn under it', 'T-shirt, shirt, sweater'],
-    ['fBody', 'Body', 'posture, shoulders, left or right'], ['how', 'How measured']], '', 'fitted'],
+    ['fBody', 'Body', 'posture, shoulders, left or right']], '', 'fitted'],
   ['Muslin', [['muslin', 'Muslin'], ['addTo', 'Add', 'where, and the total to add'], ['pins', 'Pins', 'where, and the total taken out']], '', 'fit'],
   ['Point of measure', [
     ['mHeight', 'Height', 'against a wall, shoes off'],
@@ -368,9 +368,9 @@ var ORDER_FORM = [
   ['Notes', [['notes', 'Notes']]]
 ];
 // Written on every fitted order, so the maker knows what the numbers are.
-var HOW_BODY = 'Body measurements: one finger under the tape, nothing else added. Only Jacket length and Finished inseam are finished lengths.';
-var HOW_MUSLIN = 'Muslin measured with the pins in: finished size, widths the full way around. Blank = same as the muslin size, except as written in Add, Pins or Notes. Add and Pins are totals.';
-var HOW_PINNED = 'Pinned muslin sent: the pins are the fit. Add and Pins are totals.';
+var HOW_BODY = 'REMINDER: add all the ease for the leather and lining. These are body measurements, one finger under the tape, nothing else added. Only Jacket length and Finished inseam are finished lengths.';
+var HOW_MUSLIN = 'Before cutting, confirm with Alik: this exact size, or add for the leather and lining? Muslin measured with the pins in, widths the full way around. Blank = same as the muslin size, except as written in Add, Pins or Notes. Add and Pins are totals.';
+var HOW_PINNED = 'Before cutting, confirm with Alik: cut to the pins, or add for the leather and lining? Pinned muslin sent. Add and Pins are totals.';
 var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
 var MUSLIN = ['Pinned, goes to the maker', 'Measured, pins out'];
 
