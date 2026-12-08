@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6kPCgyK4FTn8XAIuweMkkBJdSbfMFTIzJS2Y76JmXAE='; style-src 'sha256-n0JiqVArE9rC6C52zyME46EultbTgbIUnnNyoNHcjiA='; img-src 'self' data:; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XwzxWQKAYrb1+TjlcNyJVqJlUaa1bbH0W69MminZr8M='; style-src 'sha256-hEpubHq5weR+3fuEMY8s/ggJ0daQkwQ+cxUqUasokW0='; img-src 'self' data:; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f2ec">
 <meta name="robots" content="noindex, nofollow">
@@ -66,7 +66,9 @@ h2 { font-weight:400; font-size:24px; line-height:1.2; }
 .rows .field .err { grid-column:2; }
 .rows textarea { min-height:0; }
 .rows.measure .field { grid-template-columns:1fr 104px; }
-.rows.measure label { margin:0; }
+.rows.measure label { margin:0; padding-right:14px; line-height:1.3; }
+.rows.measure label { color:var(--ink); } .rows.measure small { font-size:14px; color:var(--soft); }
+#garment { margin:0 0 14px; } #garment .chip { flex:1; }
 .rows.measure .err { grid-column:1 / -1; }
 .inch { position:relative; }
 .inch input { padding-right:14px; text-align:right; font-variant-numeric:lining-nums tabular-nums; }
@@ -179,6 +181,11 @@ dialog .jhead { margin-bottom:8px; align-items:center; }
         <button type="button" class="chip" data-v="Made to measure" aria-pressed="false">Made to measure</button>
         <button type="button" class="chip" data-v="Bespoke" aria-pressed="false">Bespoke</button>
       </div>
+      <div class="chips" id="garment" role="group" aria-label="Measuring for">
+        <button type="button" class="chip" data-v="Jacket" aria-pressed="true">Jacket</button>
+        <button type="button" class="chip" data-v="Pants" aria-pressed="false">Pants</button>
+        <button type="button" class="chip" data-v="Both" aria-pressed="false">Both</button>
+      </div>
       <div id="orderForm"></div>
       <div class="chips" id="frac" role="group" aria-label="Add a fraction" hidden></div>
       <div class="shead"><h2>Price</h2></div>
@@ -269,14 +276,45 @@ function dollars(c) {
   return '$' + s;
 }
 
-// The order form, section by section, as printed on the Atelier Aplomb paper form.
+// The order form, section by section. A measurement's third item is the reminder of how to take it; the
+// numbers run on from section to section, as on the printed measuring guide (measuring/), which reads them here.
 var ORDER_FORM = [
   ['Style', [['style', 'Style name'], ['size', 'Style size']]],
   ['Materials', [['leather', 'Leather article'], ['leatherColor', 'Leather color'], ['lining', 'Lining type'], ['liningColor', 'Lining color']]],
   ['Trims', [['zipColor', 'Zipper color'], ['zipSize', 'Zipper size'], ['zipTape', 'Zipper tape']]],
-  ['Point of measure', [['m1', 'Length at HPS'], ['m2', 'Chest (1″ below armhole)'], ['m3', 'Across shoulder'], ['m4', 'Across front (5″ below HPS)'],
-    ['m5', 'Across back (5″ below HPS)'], ['m6', 'Waist (7″ below armhole)'], ['m7', 'Sweep'], ['m8', 'Armhole'], ['m9', 'Sleeve length'],
-    ['m10', 'Sleeve opening (H/W)'], ['m11', 'Cuff high (2 3/8″) × width']]],
+  ['Point of measure', [
+    ['mHeight', 'Height', 'against a wall, shoes off'],
+    ['mWaist', 'Natural waist', 'narrowest part; tie a ribbon here']], 'inches'],
+  ['Jackets', [
+    ['mNeck', 'Neck', 'around the base, one finger under the tape'],
+    ['mChest', 'Chest', 'fullest part, under the arms, tape level'],
+    ['mHighChest', 'High chest', 'up in the armpits, above the bust'],
+    ['mShoulder', 'Shoulder length', 'side of neck to shoulder bone'],
+    ['mAcrossShoulder', 'Across shoulder', 'bone to bone, across the back'],
+    ['mAcrossFront', 'Across front', '5″ below HPS, arm crease to arm crease'],
+    ['mAcrossBack', 'Across back', '5″ below HPS, arm crease to arm crease'],
+    ['mCB', 'Center back waist length', 'neck bone to the ribbon'],
+    ['mLength', 'Jacket length', 'from HPS, side of neck, to the hem'],
+    ['mSweep', 'Sweep', 'around the body where the hem will sit'],
+    ['mArmhole', 'Armhole', 'around shoulder bone and armpit'],
+    ['mBicep', 'Upper arm', 'fullest part of the bicep'],
+    ['mSleeve', 'Sleeve length', 'shoulder to wrist bone, elbow bent'],
+    ['mWrist', 'Wrist', 'around the wrist bone'],
+    ['mCuff', 'Sleeve opening', 'cuff, loose enough for the hand'],
+    ['mFull', 'Full length', 'long coats only: neck bone to ankle bone']], 'upper body'],
+  ['Pants', [
+    ['mHighHip', 'High hip', '2″ below the ribbon'],
+    ['mMidHip', 'Mid hip', '7″ below the ribbon'],
+    ['mSeat', 'Seat', 'fullest part, about 9″ below the ribbon'],
+    ['mFrontRise', 'Front rise', 'ribbon at the front, down to the crotch'],
+    ['mBackRise', 'Back rise', 'crotch, up to the ribbon at the back'],
+    ['mThigh', 'Thigh', '1″ below the crotch'],
+    ['mKnee', 'Knee', 'around the middle of the kneecap'],
+    ['mCalf', 'Calf', 'fullest part'],
+    ['mAnkle', 'Ankle', 'around the ankle bone'],
+    ['mWaistKnee', 'Waist to knee', 'down the side, ribbon to mid kneecap'],
+    ['mOutseam', 'Outseam', 'down the side, ribbon to ankle bone'],
+    ['mInseam', 'Inseam', 'inside leg, crotch to ankle bone']], 'lower body'],
   ['Notes', [['notes', 'Notes']]]
 ];
 var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
@@ -365,13 +403,23 @@ var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
 
   // ---- The sale being written
   function blank() {
-    return { kind: "showroom", items: [{ what: "", price: "" }], make: MAKES[0], order: {}, name: "", email: "", phone: "", address: "", apt: "", delivery: "" };
+    return { kind: "showroom", items: [{ what: "", price: "" }], make: MAKES[0], garment: "Jacket", order: {}, name: "", email: "", phone: "", address: "", apt: "", delivery: "" };
   }
   var view = get("-view") || { screen: "Sale", draft: blank() };
   view.draft = Object.assign(blank(), view.draft);
   function keep() { put("-view", view); }
   var FIELDS = { cust: "name", tel: "phone", mail: "email", addr: "address", apt: "apt" };
   function eachOrderField(fn) { ORDER_FORM.forEach(function (sec) { sec[1].forEach(function (f) { fn(f[0], f[1], sec[0]); }); }); }
+  // Made to order is a standard size: no measurements. The rest show the jacket's, the pants' or both.
+  var SECTION = {};
+  function shown(d, name) {
+    return d.make !== MAKES[0] && (name === "Jackets" ? d.garment !== "Pants" : name === "Pants" ? d.garment !== "Jacket" : true);
+  }
+  function orderOf(d) {
+    var o = {};
+    ORDER_FORM.forEach(function (sec) { if (!sec[2] || d.make !== MAKES[0]) sec[1].forEach(function (f) { if (d.order[f[0]]) o[f[0]] = d.order[f[0]]; }); });
+    return o;
+  }
   function val(d, k) { return (d.order[k] || "").trim(); }
   function delivery(d) { return d.delivery || (d.kind === "order" ? "Pick up later" : "Taking it home"); }
   function list(d) { return d.items; }
@@ -424,7 +472,8 @@ var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
   }
   function drawSale() {
     var d = view.draft, order = d.kind === "order";
-    press("kind", d.kind); press("make", d.make); press("delivery", delivery(d));
+    press("kind", d.kind); press("make", d.make); press("garment", d.garment);
+    Object.keys(SECTION).forEach(function (n) { SECTION[n].hidden = !shown(d, n); }); press("delivery", delivery(d));
     $("orderOnly").hidden = !order; $("showroomOnly").hidden = order; $("shipHint").hidden = delivery(d) !== "Ship"; $("delivery").firstElementChild.hidden = order;
     $("todayIs").textContent = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
     Object.keys(FIELDS).forEach(function (id) { $(id).value = d[FIELDS[id]]; });
@@ -433,21 +482,25 @@ var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
     drawJackets(); grow($("addr")); if (order) grow($("o-notes")); total();
   }
   function drawForm() {
+    var no = 0;
     ORDER_FORM.forEach(function (sec) {
-      var name = sec[0], inches = name === "Point of measure", box = el("section", name === "Notes" ? "" : inches ? "rows measure" : "rows");
-      var h = el("div", "shead"); h.appendChild(el("h2", "", name)); if (inches) h.appendChild(el("span", "", "inches")); box.appendChild(h);
-      sec[1].forEach(function (f, i) {
+      var name = sec[0], inches = !!sec[2], box = el("section", name === "Notes" ? "" : inches ? "rows measure" : "rows");
+      var h = el("div", "shead"); h.appendChild(el("h2", "", name)); if (inches) h.appendChild(el("span", "", sec[2])); box.appendChild(h);
+      sec[1].forEach(function (f) {
         var n = el(name === "Notes" ? "textarea" : "input"), k = f[0];
         if (n.tagName === "INPUT") n.type = "text"; else n.rows = 4;
         n.maxLength = name === "Notes" ? 1500 : inches ? 20 : 120; n.autocomplete = "off"; n.setAttribute("enterkeyhint", "next");
-        if (inches && i < 9) n.inputMode = "decimal"; // the last two take a height and a width
+        if (inches) n.inputMode = "decimal";
         n.oninput = function () { view.draft.order[k] = n.value; if (name === "Notes") grow(n); keep(); };
-        var fld = field((inches ? i + 1 + ". " : "") + f[1], "o-" + k, n, inches ? "inch" : "");
+        var fld = field((inches ? ++no + ". " : "") + f[1], "o-" + k, n, inches ? "inch" : "");
+        if (inches) fld.firstChild.appendChild(el("small", "", " (" + f[2] + ")"));
         if (name === "Notes") { fld.firstChild.hidden = true; n.setAttribute("aria-label", "Notes"); }
         if (inches) n.onfocus = function () { fld.insertBefore($("frac"), fld.querySelector(".err")); $("frac").hidden = false; };
         if (inches) n.onblur = function () { $("frac").hidden = true; };
         box.appendChild(fld);
       });
+      if (inches) SECTION[name] = box;
+      if (name === "Point of measure") box.insertBefore($("garment"), h.nextSibling);
       $("orderForm").appendChild(box);
     });
     // Eighths of an inch, which the number keypad can't type.
@@ -469,7 +522,8 @@ var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
     $(id).addEventListener("input", function () { view.draft[FIELDS[id]] = $(id).value; keep(); });
   });
   choose("kind", function (v) { view.draft.kind = v; view.draft.delivery = ""; clearErrs(); drawSale(); keep(); });
-  choose("make", function (v) { view.draft.make = v; keep(); });
+  choose("make", function (v) { view.draft.make = v; drawSale(); keep(); });
+  choose("garment", function (v) { view.draft.garment = v; drawSale(); keep(); });
   choose("delivery", function (v) { view.draft.delivery = v; clearErrs(); drawSale(); keep(); });
   $("bAdd").onclick = function () { var d = view.draft; d.items.push({ what: "", price: "" }); drawJackets(); keep(); $("what" + (d.items.length - 1)).focus(); };
   $("sSale").addEventListener("submit", function (e) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); });
@@ -561,7 +615,7 @@ var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
     var s = old || { id: uid(), rev: 0, at: new Date().toISOString(), paid: "Not paid yet", paidCents: 0 };
     s.kind = d.kind; s.items = filled(d); s.name = d.name.trim(); s.email = d.email.trim(); s.phone = d.phone.trim();
     s.delivery = delivery(d); s.address = d.address.trim(); s.apt = d.apt.trim();
-    s.make = d.kind === "order" ? d.make : ""; s.order = d.kind === "order" ? JSON.parse(JSON.stringify(d.order)) : {};
+    s.make = d.kind === "order" ? d.make : ""; s.order = d.kind === "order" ? orderOf(d) : {};
     s.rev += 1; d.id = s.id; putSale(s);
     view.paying = s.id; view.resumed = !first && s.paid !== "Not paid yet"; show("Pay"); flush();
   }
