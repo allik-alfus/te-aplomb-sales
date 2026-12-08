@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6kPCgyK4FTn8XAIuweMkkBJdSbfMFTIzJS2Y76JmXAE='; style-src 'sha256-exUUylaDz4r7DoFhTkz5ok+dzv2zQ+M8BVNf+68KZpI='; img-src 'self' data:; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f2ec">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sales">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Sales</title>
+<style>
+:root { --paper:#f5f2ec; --ink:#1c1814; --soft:#6b6157; --line:#8f857a; --hair:#cfc6ba; --red:#9f0f17;
+  --bar:calc(84px + env(safe-area-inset-bottom, 0px)); }
+* { box-sizing:border-box; margin:0; padding:0; }
+html { background:var(--paper); -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; overscroll-behavior:none; }
+body { font:18px/1.4 ui-serif,"New York","Iowan Old Style",Baskerville,Georgia,serif; color:var(--ink);
+  -webkit-font-smoothing:antialiased; overscroll-behavior:none; }
+button { font:inherit; color:inherit; background:none; border:0; border-radius:0; touch-action:manipulation;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+[hidden] { display:none !important; }
+
+header { display:flex; justify-content:space-between; align-items:center; padding:max(10px,env(safe-area-inset-top)) 22px 0; }
+header .t { font-size:17px; }
+header button { min-height:44px; padding:0 2px; font-size:17px; color:var(--soft); }
+header button.warn { color:var(--red); }
+main { max-width:560px; margin:0 auto; padding:14px 22px calc(var(--bar) + 28px); }
+h1 { font-weight:400; font-size:34px; line-height:1.15; letter-spacing:-.01em; }
+
+.seg { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--ink); margin-bottom:30px; }
+.seg button { min-height:50px; font-size:17px; }
+.seg button[aria-pressed=true] { background:var(--ink); color:var(--paper); }
+
+.field { margin-bottom:26px; }
+.pair { border-bottom:1px solid var(--hair); margin-bottom:26px; padding-bottom:10px; }
+.pair label { color:var(--red); }
+label, .l { display:block; color:var(--soft); font-size:16px; margin-bottom:2px; }
+.opt { font-style:italic; }
+input, textarea { width:100%; font:inherit; font-size:21px; color:var(--ink); background:transparent; border:0;
+  border-bottom:1px solid var(--line); border-radius:0; padding:8px 0 10px; -webkit-appearance:none; appearance:none;
+  scroll-margin:90px 0 140px; }
+input:focus, textarea:focus { outline:none; border-bottom-color:var(--ink); box-shadow:inset 0 -1px 0 var(--ink); }
+textarea { display:block; resize:none; overflow:hidden; min-height:74px; line-height:1.35; }
+::placeholder { color:var(--line); opacity:1; }
+.err { color:var(--red); font-size:16px; margin-top:6px; }
+.err:empty { display:none; }
+.money { position:relative; }
+.money input { padding-left:18px; font-variant-numeric:lining-nums tabular-nums; }
+.money::before { content:"$"; position:absolute; left:0; bottom:10px; font-size:21px; color:var(--soft); }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.chip { font-size:17px; border:1px solid var(--line); padding:0 13px; min-height:46px; font-variant-numeric:lining-nums; }
+.chip[aria-pressed=true] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.jacket + .jacket { border-top:1px solid var(--hair); padding-top:22px; }
+.jhead { display:flex; justify-content:space-between; align-items:baseline; }
+.link { min-height:44px; font-size:17px; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
+h2 { font-weight:400; font-size:24px; line-height:1.2; }
+.shead { display:flex; justify-content:space-between; align-items:baseline; margin:34px 0 10px; }
+.shead span { font-size:16px; color:var(--soft); }
+.seg + section .shead { margin-top:0; }
+.rows .field { display:grid; grid-template-columns:128px 1fr; align-items:baseline; margin-bottom:8px; }
+.rows .field .err { grid-column:2; }
+.rows textarea { min-height:0; }
+.rows.measure .field { grid-template-columns:1fr 104px; }
+.rows.measure label { margin:0; }
+.rows.measure .err { grid-column:1 / -1; }
+.inch { position:relative; }
+.inch input { padding-right:14px; text-align:right; font-variant-numeric:lining-nums tabular-nums; }
+.inch::after { content:"″"; position:absolute; right:0; bottom:10px; color:var(--soft); }
+#frac { grid-column:1 / -1; flex-wrap:nowrap; gap:4px; margin:2px 0 8px; }
+#frac button { flex:1; padding:0; min-height:44px; }
+#make { gap:5px; flex-wrap:nowrap; } #make .chip { padding:0 3px; font-size:16px; flex:1 1 auto; white-space:nowrap; }
+.facts div + div { margin-top:14px; }
+.motto { text-wrap:balance; text-align:center; font-size:16px; color:var(--soft); margin-top:34px; }
+
+.bar { position:fixed; left:0; right:0; bottom:0; background:var(--paper); border-top:1px solid var(--hair);
+  padding:12px 22px calc(12px + env(safe-area-inset-bottom, 0px)); z-index:2; }
+.bar .in { max-width:560px; margin:0 auto; display:flex; gap:16px; align-items:center; justify-content:space-between; min-height:58px; }
+.sum b { display:block; font-weight:400; font-size:26px; line-height:1.1; font-variant-numeric:lining-nums tabular-nums; }
+.sum span { font-size:15px; color:var(--soft); font-variant-numeric:lining-nums tabular-nums; }
+.go { background:var(--ink); color:var(--paper); min-height:58px; padding:0 30px; font-size:19px; white-space:nowrap; }
+.go.wide { flex:1; }
+.ghost { min-height:58px; padding:0 14px 0 0; font-size:19px; }
+button { transition:transform 110ms ease-out, opacity 110ms ease-out; }
+button:active { transform:scale(.98); opacity:.8; }
+
+.mark { display:block; width:230px; height:auto; margin:18px auto 30px; }
+.lines { margin:0; }
+.ln { display:grid; grid-template-columns:1fr auto; gap:20px; padding:14px 0; border-bottom:1px solid var(--hair); font-size:20px; }
+.ln dd, .num { font-variant-numeric:lining-nums tabular-nums; }
+.ln dt { white-space:pre-line; overflow-wrap:anywhere; }
+.ln.sub { font-size:18px; color:var(--soft); }
+.ln.total { font-size:32px; border-bottom:0; align-items:baseline; padding-top:18px; }
+.facts { margin-top:22px; font-size:18px; }
+.facts div { padding:5px 0; overflow-wrap:anywhere; white-space:pre-line; }
+.facts i { color:var(--soft); }
+
+.who { font-size:18px; color:var(--soft); margin-top:4px; }
+#pCheck { color:var(--ink); font-size:20px; }
+.who .warn { color:var(--red); }
+.hint { font-size:16px; color:var(--soft); margin-top:8px; }
+.quiet { color:var(--soft); }
+#jackets textarea { min-height:74px; }
+.copy { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.copy .chip { border-color:var(--ink); min-width:150px; }
+#sPay h1 { font-size:44px; }
+#sPay .copy { margin-top:18px; }
+.done { min-height:60vh; min-height:60svh; display:flex; flex-direction:column; justify-content:center; }
+.done p { font-size:20px; color:var(--soft); margin-top:14px; }
+.done p.warn { color:var(--red); }
+
+dialog { width:100%; max-width:none; max-height:none; height:100%; border:0; background:var(--paper); color:var(--ink);
+  padding:max(18px,env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom, 0px)); overscroll-behavior:contain; }
+dialog .wrap { max-width:560px; margin:0 auto; }
+dialog .jhead { margin-bottom:8px; align-items:center; }
+.list { list-style:none; margin:14px 0 26px; }
+.list li { border-bottom:1px solid var(--hair); }
+.list button { display:grid; grid-template-columns:1fr auto; gap:2px 16px; padding:13px 0; width:100%; text-align:left; }
+.list b { font-weight:400; font-variant-numeric:lining-nums tabular-nums; }
+.list small { grid-column:1 / -1; font-size:15px; color:var(--soft); }
+.list small.warn { color:var(--red); }
+@media (prefers-reduced-motion: reduce) { button { transition:none; } button:active { transform:none; } }
+
+</style>
+</head>
+<body>
+<header>
+  <span class="t" id="title">New sale</span>
+  <button type="button" id="bList">Sales</button>
+</header>
+<main>
+  <section id="sPair" class="pair" hidden>
+    <label for="pairLink">Connect this phone: paste your setup link</label>
+    <input id="pairLink" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="300">
+    <div class="err" id="pairLinkErr" role="alert"></div>
+    <button type="button" class="link" id="bPair">Connect</button>
+  </section>
+  <form id="sSale" novalidate autocomplete="off">
+    <div class="seg" id="kind" role="group" aria-label="Kind of sale">
+      <button type="button" data-v="showroom" aria-pressed="true">Showroom jacket</button>
+      <button type="button" data-v="order" aria-pressed="false">Made to order</button>
+    </div>
+
+    <section class="rows">
+      <div class="shead"><h2>Customer</h2><span id="todayIs"></span></div>
+      <div class="field"><label for="cust">Name</label>
+        <input id="cust" name="q1" type="text" autocapitalize="words" autocorrect="off" autocomplete="off" maxlength="120" enterkeyhint="next">
+        <div class="err" id="custErr" role="alert"></div></div>
+      <div class="field"><label for="tel">Phone</label>
+        <input id="tel" name="q3" type="tel" autocomplete="off" maxlength="40">
+        <div class="err" id="telErr" role="alert"></div></div>
+      <div class="field"><label for="mail">Email</label>
+        <input id="mail" name="q2" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="200" enterkeyhint="next">
+        <div class="err" id="mailErr" role="alert"></div></div>
+      <div class="field"><label for="addr">Address</label>
+        <textarea id="addr" maxlength="300" rows="1" autocomplete="off" autocapitalize="words" enterkeyhint="next"></textarea>
+        <div class="err" id="addrErr" role="alert"></div></div>
+      <div class="field"><label for="apt">Apt #</label>
+        <input id="apt" name="q4" type="text" autocomplete="off" maxlength="30" enterkeyhint="next"></div>
+    </section>
+
+    <section id="showroomOnly">
+      <div class="shead"><h2>Jacket</h2></div>
+      <div id="jackets"></div>
+      <div class="field" id="addWrap"><button type="button" class="link" id="bAdd">Add another jacket</button></div>
+    </section>
+
+    <section id="orderOnly" hidden>
+      <div class="shead"><h2>Order</h2></div>
+      <div class="chips" id="make" role="group" aria-label="Kind of order">
+        <button type="button" class="chip" data-v="Made to order" aria-pressed="true">Made to order</button>
+        <button type="button" class="chip" data-v="Made to measure" aria-pressed="false">Made to measure</button>
+        <button type="button" class="chip" data-v="Bespoke" aria-pressed="false">Bespoke</button>
+      </div>
+      <div id="orderForm"></div>
+      <div class="chips" id="frac" role="group" aria-label="Add a fraction" hidden></div>
+      <div class="shead"><h2>Price</h2></div>
+      <div class="field"><label for="oPrice">Price before tax</label>
+        <div class="money"><input id="oPrice" type="text" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+        <div class="err" id="oPriceErr" role="alert"></div></div>
+    </section>
+
+    <section>
+      <div class="shead"><h2 id="delL">Delivery</h2></div>
+      <div class="chips field" id="delivery" role="group" aria-labelledby="delL">
+        <button type="button" class="chip" data-v="Taking it home" aria-pressed="true">Taking it home</button>
+        <button type="button" class="chip" data-v="Pick up later" aria-pressed="false">Pick up later</button>
+        <button type="button" class="chip" data-v="Ship" aria-pressed="false">Ship</button>
+      </div>
+      <p class="hint" id="shipHint" hidden>Outside New York City? Check the sales tax before you charge.</p>
+    </section>
+    <button type="button" class="link quiet" id="bClear">Start over</button>
+  </form>
+
+  <section id="sReview" hidden>
+    <img class="mark" src="data:image/png;base64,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" alt="atelier aplomb, new york, new york" width="840" height="213">
+    <dl class="lines" id="rLines"></dl>
+    <div class="facts" id="rFacts"></div>
+    <p class="motto" id="rMotto" hidden>Made-to-measure, made for you, made in New York City.</p>
+  </section>
+
+  <section id="sPay" hidden>
+    <p class="l" id="pLabel"></p>
+    <h1 class="num" id="pBig"></h1>
+    <p class="who num" id="pCheck"></p>
+    <p class="who"><span id="pWho"></span> · <span id="pState" aria-live="polite"></span></p>
+    <div class="field copy"><button type="button" class="chip" id="bCopy">Copy jacket</button></div>
+    <div class="field"><span class="l" id="paidL">Paid by</span>
+      <div class="chips" id="paid" role="group" aria-labelledby="paidL">
+        <button type="button" class="chip" data-v="Card" aria-pressed="false">Card</button>
+        <button type="button" class="chip" data-v="Cash" aria-pressed="false">Cash</button>
+        <button type="button" class="chip" data-v="Not paid yet" aria-pressed="false">Not paid yet</button>
+      </div><div class="err" id="paidErr" role="alert"></div></div>
+    <button type="button" class="link quiet" id="bCancel">Cancel this sale</button>
+  </section>
+
+  <section id="sDone" class="done" hidden>
+    <h1 id="dTitle">Sale saved</h1>
+    <p id="dState" aria-live="polite"></p>
+  </section>
+</main>
+
+<div class="bar"><div class="in">
+  <button type="button" class="ghost" id="bBack" hidden>Back</button>
+  <div class="sum" id="sum"><b id="bTotal">$0.00</b><span id="bTax">tax included</span></div>
+  <button type="button" class="go" id="bGo">Review</button>
+</div></div>
+
+<dialog id="list"><div class="wrap">
+  <div class="jhead"><h1>Sales</h1><button type="button" class="link" id="bShut">Close</button></div>
+  <p id="lSum"></p>
+  <ul class="list" id="lRows"></ul>
+  <div class="copy" id="lTools" hidden><button type="button" class="chip" id="bSend">Send again</button><button type="button" class="chip" id="bUnsent">Copy unsent sales</button></div>
+</div></dialog>
+
+<script>
+// Money, shared by the page and the tests. Everything is in whole cents.
+var TAX_PER_100K = 8875; // New York City, 8.875%
+
+function taxCents(c) { return Math.floor((c * TAX_PER_100K + 50000) / 100000); } // half a cent rounds up
+
+// Tax for each jacket in one sale. The parts always add up to the tax on the whole sale.
+function splitTax(prices) {
+  var run = 0, done = 0;
+  return prices.map(function (p) {
+    run += p;
+    var t = taxCents(run) - done;
+    done += t;
+    return t;
+  });
+}
+
+// "1,500", "$1500.50" -> cents; anything else -> null.
+function toCents(s) {
+  s = String(s == null ? '' : s).replace(/[$,\s]/g, '');
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
+  return Math.round(Number(s) * 100);
+}
+
+function dollars(c) {
+  var s = (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return '$' + s;
+}
+
+// The order form, section by section, as printed on the Atelier Aplomb paper form.
+var ORDER_FORM = [
+  ['Style', [['style', 'Style name'], ['size', 'Style size']]],
+  ['Materials', [['leather', 'Leather article'], ['leatherColor', 'Leather color'], ['lining', 'Lining type'], ['liningColor', 'Lining color']]],
+  ['Trims', [['zipColor', 'Zipper color'], ['zipSize', 'Zipper size'], ['zipTape', 'Zipper tape']]],
+  ['Point of measure', [['m1', 'Length at HPS'], ['m2', 'Chest (1″ below armhole)'], ['m3', 'Across shoulder'], ['m4', 'Across front (5″ below HPS)'],
+    ['m5', 'Across back (5″ below HPS)'], ['m6', 'Waist (7″ below armhole)'], ['m7', 'Sweep'], ['m8', 'Armhole'], ['m9', 'Sleeve length'],
+    ['m10', 'Sleeve opening (H/W)'], ['m11', 'Cuff high (2 3/8″) × width']]],
+  ['Notes', [['notes', 'Notes']]]
+];
+var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
+
+(function () {
+  "use strict";
+  var KEY = "te-aplomb-sales-v1", SEND_MS = 30000;
+  var SHEET_DOOR = "https://script.google.com/macros/s/AKfycbwOgPXKgYBSmye-z34ftGcUb4S78j5JFKuhB7IXrEu2h8vAg3MZtgXI33SqDMwJ9s8/exec";
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var $ = function (id) { return document.getElementById(id); };
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+
+  // ---- Storage on this phone (memory if Safari refuses it)
+  var mem = {}, storageOk = true;
+  function get(k) {
+    if (!storageOk && k in mem) return mem[k];
+    try { var v = localStorage.getItem(KEY + k); return v == null ? mem[k] : JSON.parse(v); } catch (e) { return mem[k]; }
+  }
+  function put(k, v) {
+    mem[k] = v;
+    try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { storageOk = false; }
+  }
+  function sales() { return get("-sales") || []; }
+  function saleBy(id) { return sales().filter(function (s) { return s.id === id; })[0]; }
+  function putSale(s) {
+    var list = sales(), i = -1;
+    list.forEach(function (x, n) { if (x.id === s.id) i = n; });
+    if (i < 0) list.push(s); else list[i] = s;
+    put("-sales", list);
+  }
+  function uid() {
+    var a = new Uint8Array(8); crypto.getRandomValues(a);
+    return Date.now().toString(36) + "-" + Array.prototype.map.call(a, function (n) { return (n % 36).toString(36); }).join("");
+  }
+
+  // ---- Sending to the sheet. Each change to a sale raises its rev; the sheet keeps the highest.
+  var lastWhy = "";
+  function unsent() { return sales().filter(function (s) { return s.rev > (s.sent || 0); }); }
+  function send(s) {
+    var p = JSON.parse(JSON.stringify(s)); delete p.sent; delete p.refused; p.key = get("-device") || "";
+    var call = window.MOCK_BACKEND ? window.MOCK_BACKEND(p)
+      : fetch(SHEET_DOOR, { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p) })
+        .then(function (r) { return r.json(); });
+    return Promise.race([call, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, SEND_MS); })]);
+  }
+  var running = null, again = false;
+  function flush() {
+    if (running) { again = true; return running; }
+    var chain = Promise.resolve(), tried = 0, why = "", stop = false;
+    unsent().filter(function (s) { return s.refused !== s.rev; }).forEach(function (s) {
+      chain = chain.then(function () {
+        if (stop) return;
+        var rev = s.rev; tried += 1;
+        return send(s).then(function (r) {
+          var cur = saleBy(s.id);
+          if (r && r.ok) { if (cur) { cur.sent = Math.max(cur.sent || 0, rev); putSale(cur); } return; }
+          if (r && r.permanent) { if (cur) { cur.refused = rev; putSale(cur); } return; }
+          throw new Error((r && r.error) || "refused");
+        }).catch(function (e) { // one sale that fails never holds up the next
+          stop = /^(device|closed|busy|timeout)$/.test(e && e.message);
+          why = /^(device|closed)$/.test(e && e.message) ? e.message : why || "offline";
+        });
+      });
+    });
+    running = chain.then(function () { if (tried) lastWhy = why; running = null; status(); if (again) { again = false; return flush(); } });
+    return running;
+  }
+  setInterval(flush, 15000);
+  window.addEventListener("online", flush);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) flush(); });
+  // The setup link ends in #key=..., which stays on the phone. The Home Screen icon keeps it too, and it can be pasted.
+  function pair(link) {
+    var k = /(?:^|key=)([A-Za-z0-9-]{16,64})$/.exec(String(link).trim());
+    if (k) { put("-device", k[1]); lastWhy = ""; }
+    return !!k;
+  }
+  if (location.hash) pair(location.hash);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+  function whyText() {
+    if (lastWhy === "device") return "Saved on this phone, which isn’t connected to the sheet yet.";
+    if (lastWhy === "closed") return "The sheet has stopped taking sales.";
+    return storageOk ? "Saved on this phone. It will keep trying to send."
+      : "Not saved yet. Keep this page open until it sends.";
+  }
+
+  // ---- The sale being written
+  function blank() {
+    return { kind: "showroom", items: [{ what: "", price: "" }], make: MAKES[0], order: {}, name: "", email: "", phone: "", address: "", apt: "", delivery: "" };
+  }
+  var view = get("-view") || { screen: "Sale", draft: blank() };
+  view.draft = Object.assign(blank(), view.draft);
+  function keep() { put("-view", view); }
+  var FIELDS = { cust: "name", tel: "phone", mail: "email", addr: "address", apt: "apt" };
+  function eachOrderField(fn) { ORDER_FORM.forEach(function (sec) { sec[1].forEach(function (f) { fn(f[0], f[1], sec[0]); }); }); }
+  function val(d, k) { return (d.order[k] || "").trim(); }
+  function delivery(d) { return d.delivery || (d.kind === "order" ? "Pick up later" : "Taking it home"); }
+  function list(d) { return d.items; }
+  function filled(d) {
+    if (d.kind === "order") return [{ what: val(d, "style") + (val(d, "size") ? ", size " + val(d, "size") : ""), cents: toCents(d.items[0].price) }];
+    return list(d).map(function (j) { return { what: j.what.trim(), cents: toCents(j.price) }; })
+      .filter(function (j, i) { return i === 0 || j.what || j.cents !== null; });
+  }
+  function sums(items) {
+    var prices = items.map(function (j) { return j.cents || 0; });
+    var price = prices.reduce(function (a, b) { return a + b; }, 0), tax = taxCents(price);
+    return { price: price, tax: tax, total: price + tax };
+  }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function field(label, id, node, wrap) {
+    var f = el("div", "field"), l = el("label", "", label); l.htmlFor = id; node.id = id; f.appendChild(l);
+    if (wrap) { var w = el("div", wrap); w.appendChild(node); f.appendChild(w); } else f.appendChild(node);
+    var e = el("div", "err"); e.id = id + "Err"; e.setAttribute("role", "alert"); f.appendChild(e);
+    return f;
+  }
+  function drawJackets() {
+    var d = view.draft, box = $("jackets"); box.textContent = "";
+    list(d).forEach(function (j, i) {
+      var g = el("div", "jacket");
+      if (i) {
+        var h = el("div", "jhead"); h.appendChild(el("span", "l", "Jacket " + (i + 1)));
+        var x = el("button", "link quiet", "Remove"); x.type = "button";
+        x.onclick = function () { d.items.splice(i, 1); drawJackets(); total(); keep(); };
+        h.appendChild(x); g.appendChild(h);
+      }
+      var t = el("textarea"); t.rows = 2; t.maxLength = 500; t.value = j.what; t.autocomplete = "off"; t.setAttribute("enterkeyhint", "next");
+      t.oninput = function () { j.what = t.value; grow(t); keep(); };
+      var p = el("input"); p.type = "text"; p.inputMode = "decimal"; p.maxLength = 12; p.value = j.price; p.autocomplete = "off";
+      p.oninput = function () { j.price = p.value; total(); keep(); };
+      p.onblur = function () { var c = toCents(p.value); if (c !== null) { j.price = p.value = dollars(c).slice(1).replace(/\.00$/, ""); keep(); } };
+      g.appendChild(field("Describe the jacket", "what" + i, t));
+      g.appendChild(field("Price before tax", "price" + i, p, "money"));
+      box.appendChild(g); grow(t);
+    });
+  }
+  function grow(t) { t.style.height = "auto"; if (t.scrollHeight) t.style.height = t.scrollHeight + 1 + "px"; }
+  function total() {
+    var s = sums(filled(view.draft));
+    $("bTotal").textContent = dollars(s.total);
+    $("bTax").textContent = s.total ? "includes " + dollars(s.tax) + " tax" : "with tax";
+  }
+  function press(group, value) { each($(group).children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === value)); }); }
+  function choose(group, fn) {
+    $(group).addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { press(group, b.dataset.v); fn(b.dataset.v); } });
+  }
+  function drawSale() {
+    var d = view.draft, order = d.kind === "order";
+    press("kind", d.kind); press("make", d.make); press("delivery", delivery(d));
+    $("orderOnly").hidden = !order; $("showroomOnly").hidden = order; $("shipHint").hidden = delivery(d) !== "Ship"; $("delivery").firstElementChild.hidden = order;
+    $("todayIs").textContent = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    Object.keys(FIELDS).forEach(function (id) { $(id).value = d[FIELDS[id]]; });
+    eachOrderField(function (k) { $("o-" + k).value = d.order[k] || ""; });
+    $("oPrice").value = d.items[0].price;
+    drawJackets(); grow($("addr")); if (order) grow($("o-notes")); total();
+  }
+  function drawForm() {
+    ORDER_FORM.forEach(function (sec) {
+      var name = sec[0], inches = name === "Point of measure", box = el("section", name === "Notes" ? "" : inches ? "rows measure" : "rows");
+      var h = el("div", "shead"); h.appendChild(el("h2", "", name)); if (inches) h.appendChild(el("span", "", "inches")); box.appendChild(h);
+      sec[1].forEach(function (f, i) {
+        var n = el(name === "Notes" ? "textarea" : "input"), k = f[0];
+        if (n.tagName === "INPUT") n.type = "text"; else n.rows = 4;
+        n.maxLength = name === "Notes" ? 1500 : inches ? 20 : 120; n.autocomplete = "off"; n.setAttribute("enterkeyhint", "next");
+        if (inches && i < 9) n.inputMode = "decimal"; // the last two take a height and a width
+        n.oninput = function () { view.draft.order[k] = n.value; if (name === "Notes") grow(n); keep(); };
+        var fld = field((inches ? i + 1 + ". " : "") + f[1], "o-" + k, n, inches ? "inch" : "");
+        if (name === "Notes") { fld.firstChild.hidden = true; n.setAttribute("aria-label", "Notes"); }
+        if (inches) n.onfocus = function () { fld.insertBefore($("frac"), fld.querySelector(".err")); $("frac").hidden = false; };
+        if (inches) n.onblur = function () { $("frac").hidden = true; };
+        box.appendChild(fld);
+      });
+      $("orderForm").appendChild(box);
+    });
+    // Eighths of an inch, which the number keypad can't type.
+    ["1/8", "1/4", "3/8", "1/2", "5/8", "3/4", "7/8"].forEach(function (t) {
+      var b = el("button", "chip", t); b.type = "button";
+      b.onpointerdown = function (e) { e.preventDefault(); }; // keeps the keyboard up
+      b.onclick = function () {
+        var n = document.activeElement; if (!/^o-m/.test(n.id)) return;
+        n.value = (n.value.trim().replace(/\s*\d\/\d$/, "") + " " + t).trim(); n.oninput();
+      };
+      $("frac").appendChild(b);
+    });
+  }
+  drawForm();
+  $("oPrice").oninput = function () { view.draft.items[0].price = $("oPrice").value; total(); keep(); };
+  $("oPrice").onblur = function () { var c = toCents($("oPrice").value); if (c !== null) { view.draft.items[0].price = $("oPrice").value = dollars(c).slice(1).replace(/\.00$/, ""); keep(); } };
+  $("addr").addEventListener("input", function () { grow($("addr")); });
+  Object.keys(FIELDS).forEach(function (id) {
+    $(id).addEventListener("input", function () { view.draft[FIELDS[id]] = $(id).value; keep(); });
+  });
+  choose("kind", function (v) { view.draft.kind = v; view.draft.delivery = ""; clearErrs(); drawSale(); keep(); });
+  choose("make", function (v) { view.draft.make = v; keep(); });
+  choose("delivery", function (v) { view.draft.delivery = v; clearErrs(); drawSale(); keep(); });
+  $("bAdd").onclick = function () { var d = view.draft; d.items.push({ what: "", price: "" }); drawJackets(); keep(); $("what" + (d.items.length - 1)).focus(); };
+  $("sSale").addEventListener("submit", function (e) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); });
+  // Return moves on, or puts the keyboard away.
+  $("sSale").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.target.tagName === "BUTTON" || e.target.id === "o-notes") return;
+    e.preventDefault();
+    var all = Array.prototype.filter.call($("sSale").querySelectorAll("input, textarea"), function (n) { return n.offsetParent; });
+    var next = all[all.indexOf(e.target) + 1]; if (next) next.focus(); else e.target.blur();
+  });
+
+  function clearErrs() { each(document.querySelectorAll(".err"), function (e) { e.textContent = ""; }); each(document.querySelectorAll("[aria-invalid]"), function (e) { e.removeAttribute("aria-invalid"); }); }
+  document.addEventListener("input", function (e) { var m = e.target.id && $(e.target.id + "Err"); if (m && m.textContent) { m.textContent = ""; e.target.removeAttribute("aria-invalid"); } });
+  var firstBad;
+  function bad(id, msg) { $(id + "Err").textContent = msg; var n = $(id); if (n.value !== undefined) n.setAttribute("aria-invalid", "true"); if (!firstBad) firstBad = n; }
+  function check() {
+    var d = view.draft; clearErrs(); firstBad = null;
+    var order = d.kind === "order", later = order || delivery(d) !== "Taking it home";
+    if (!d.name.trim()) bad("cust", "Enter the customer’s name.");
+    if (order && !d.phone.trim()) bad("tel", "Enter a phone number.");
+    if (d.email.trim() ? !EMAIL.test(d.email.trim()) : order) bad("mail", d.email.trim() ? "Check the email address." : "Enter an email address.");
+    else if (later && !d.email.trim() && !d.phone.trim()) bad("tel", "Add a phone number or an email.");
+    if (delivery(d) === "Ship" && !d.address.trim()) bad("addr", "Enter the address to ship to.");
+    if (order) {
+      if (!val(d, "style")) bad("o-style", "Enter the style name.");
+      if (!toCents(d.items[0].price)) bad("oPrice", "Enter the price in dollars.");
+    } else list(d).forEach(function (j, i) {
+      var c = toCents(j.price), empty = !j.what.trim() && !j.price.trim();
+      if (i && empty) return;
+      if (!j.what.trim()) bad("what" + i, "Describe the jacket.");
+      if (!c) bad("price" + i, "Enter the price in dollars.");
+    });
+    if (firstBad) { firstBad.focus(); firstBad.scrollIntoView({ block: "center" }); }
+    return !firstBad;
+  }
+  // What the customer checks on the review screen: no measurements or notes.
+  function forCustomer(d) {
+    if (d.kind !== "order") return [];
+    var out = [d.make];
+    eachOrderField(function (k, label, sec) { if ((sec === "Materials" || sec === "Trims") && val(d, k)) out.push(label + ": " + val(d, k)); });
+    return out;
+  }
+  function place(d) { return d.address.trim() + (d.apt.trim() ? ", apt " + d.apt.trim() : ""); }
+
+  // ---- Screens
+  function row(dl, cls, a, b) { var r = el("div", "ln " + cls); r.appendChild(el("dt", "", a)); r.appendChild(el("dd", "num", b)); dl.appendChild(r); }
+  function drawReview() {
+    var d = view.draft, items = filled(d), s = sums(items), dl = $("rLines"); dl.textContent = "";
+    items.forEach(function (j) { row(dl, "", j.what, dollars(j.cents)); });
+    if (items.length > 1) row(dl, "sub", "Subtotal", dollars(s.price));
+    row(dl, "sub", "Sales tax, 8.875%", dollars(s.tax)); row(dl, "total", "Total", dollars(s.total));
+    var f = $("rFacts"); f.textContent = "";
+    function block(lines) { lines = lines.filter(Boolean); if (lines.length) f.appendChild(el("div", "", lines.join("\n"))); }
+    block(forCustomer(d));
+    block([d.name.trim(), d.phone.trim(), d.email.trim(), d.address.trim() && place(d)]);
+    block([delivery(d) === "Ship" ? "Shipping to the address above" : delivery(d)]);
+    $("rMotto").hidden = d.kind !== "order";
+  }
+  function drawPay() {
+    var s = saleBy(view.paying); if (!s) { show("Sale"); return; }
+    var t = sums(s.items);
+    var settled = /Card|Cash/.test(s.paid);
+    $("pLabel").textContent = settled ? "Total with tax" : "Type in Square";
+    $("pBig").textContent = dollars(settled ? t.total : t.price);
+    $("pCheck").textContent = settled ? "" : "Customer pays " + dollars(t.total) + " with tax";
+    $("bCopy").parentNode.hidden = settled;
+    $("pWho").textContent = s.name;
+    press("paid", s.paid === "Not paid yet" && !view.resumed ? "" : s.paid);
+    disarm();
+  }
+  var SCREENS = ["Sale", "Review", "Pay", "Done"];
+  function show(name) {
+    view.screen = name; keep(); clearErrs();
+    SCREENS.forEach(function (n) { $("s" + n).hidden = n !== name; });
+    document.querySelector("header").hidden = name === "Review";
+    $("title").textContent = name === "Pay" ? "Payment" : name === "Done" ? "" : "New sale";
+    $("bBack").hidden = !(name === "Review" || name === "Pay");
+    $("sum").hidden = name !== "Sale";
+    $("bGo").textContent = { Sale: "Review", Review: "Continue", Pay: "Save sale", Done: "New sale" }[name];
+    $("bGo").classList.toggle("wide", name !== "Sale");
+    if (name === "Sale") drawSale(); if (name === "Review") drawReview(); if (name === "Pay") drawPay(); if (name === "Done" || name === "Pay") status();
+    window.scrollTo(0, 0);
+  }
+  function picked(group) { var b = $(group).querySelector('[aria-pressed="true"]'); return b ? b.dataset.v : ""; }
+
+  // The sale is stored and sent before Square opens, so a reloaded page never loses it.
+  function openPayment() {
+    var d = view.draft, old = d.id && saleBy(d.id), first = !old;
+    var s = old || { id: uid(), rev: 0, at: new Date().toISOString(), paid: "Not paid yet", paidCents: 0 };
+    s.kind = d.kind; s.items = filled(d); s.name = d.name.trim(); s.email = d.email.trim(); s.phone = d.phone.trim();
+    s.delivery = delivery(d); s.address = d.address.trim(); s.apt = d.apt.trim();
+    s.make = d.kind === "order" ? d.make : ""; s.order = d.kind === "order" ? JSON.parse(JSON.stringify(d.order)) : {};
+    s.rev += 1; d.id = s.id; putSale(s);
+    view.paying = s.id; view.resumed = !first && s.paid !== "Not paid yet"; show("Pay"); flush();
+  }
+  function finish(paid) {
+    var s = saleBy(view.paying), c = /Card|Cash/.test(paid) ? sums(s.items).total : 0;
+    s.paid = paid; s.paidCents = c; s.rev += 1; putSale(s);
+    if (view.draft.id === s.id) view.draft = blank();
+    view.resumed = false;
+    $("dTitle").textContent = paid === "Cancelled" ? "Sale cancelled" : paid === "Not paid yet" ? "Saved, not paid yet" : "Sale saved";
+    show("Done"); flush();
+  }
+  $("bGo").onclick = function () {
+    if (document.activeElement) document.activeElement.blur();
+    if (view.screen === "Sale") { if (check()) show("Review"); }
+    else if (view.screen === "Review") openPayment();
+    else if (view.screen === "Pay") { var p = picked("paid"); if (!p) $("paidErr").textContent = "Choose how it was paid."; else finish(p); }
+    else { if (view.draft.id) view.draft = blank(); show("Sale"); $("cust").focus(); } // an unfinished sale stays in the list
+  };
+  $("bBack").onclick = function () {
+    if (view.screen === "Pay" && view.draft.id === view.paying) { show("Review"); return; }
+    if (view.screen === "Pay" && view.draft.id) view.draft = blank(); // a saved, unpaid sale stays in the list
+    show("Sale");
+  };
+  choose("paid", clearErrs);
+
+  // A second tap confirms anything that throws work away.
+  var armed, armT, LABEL = { bCancel: "Cancel this sale", bClear: "Start over" };
+  function disarm() { clearTimeout(armT); armed = null; Object.keys(LABEL).forEach(function (id) { $(id).textContent = LABEL[id]; }); }
+  function confirmTap(id, text, fn) {
+    $(id).onclick = function () {
+      if (armed === id) { disarm(); fn(); return; }
+      disarm(); armed = id; $(id).textContent = text; armT = setTimeout(disarm, 4000);
+    };
+  }
+  confirmTap("bCancel", "Tap again to cancel this sale", function () { finish("Cancelled"); });
+  confirmTap("bClear", "Tap again to clear everything", function () {
+    var s = view.draft.id && saleBy(view.draft.id);
+    if (s && s.paid === "Not paid yet") { s.paid = "Cancelled"; s.paidCents = 0; s.rev += 1; putSale(s); flush(); }
+    view.draft = blank(); show("Sale");
+  });
+
+  function copy(text, b, label) {
+    function done(ok) { b.textContent = ok ? "Copied" : "Couldn’t copy"; setTimeout(function () { b.textContent = label; }, 1600); }
+    function old() {
+      var t = el("textarea"); t.value = text; t.style.cssText = "position:fixed;top:0;opacity:0"; b.parentNode.appendChild(t);
+      t.focus(); t.setSelectionRange(0, text.length); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} t.remove(); done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, old); else old();
+  }
+  $("bCopy").onclick = function () { copy(saleBy(view.paying).items.map(function (j) { return j.what; }).join("; "), $("bCopy"), "Copy jacket"); };
+
+  // ---- Status and the list of sales
+  function status() {
+    var n = unsent().length, stuck = n && (lastWhy || unsent().some(function (s) { return s.refused === s.rev; }));
+    $("sPair").hidden = !!get("-device") && lastWhy !== "device";
+    $("bList").textContent = stuck ? n + " not sent" : "Sales"; $("bList").classList.toggle("warn", !!stuck);
+    if (view.screen === "Done") {
+      var s = saleBy(view.paying), out = s && s.rev > (s.sent || 0);
+      $("dState").textContent = !out ? "It’s in your sheet." : s.refused === s.rev ? "The sheet refused this sale. Open Sales to copy it."
+        : lastWhy ? whyText() : "Sending it to your sheet…";
+      $("dState").classList.toggle("warn", !!(out && (lastWhy || s.refused === s.rev)));
+    }
+    if (view.screen === "Pay") {
+      var q = saleBy(view.paying), wait = q && q.rev > (q.sent || 0);
+      $("pState").textContent = !wait ? "In your sheet" : lastWhy || q.refused === q.rev ? storageOk ? "Saved on this phone, not in your sheet yet" : "Not in your sheet yet. Keep this page open." : "Adding to your sheet…";
+      $("pState").classList.toggle("warn", !!(wait && (lastWhy || q.refused === q.rev)));
+    }
+    if ($("list").open) drawList();
+  }
+  $("bPair").onclick = function () {
+    if (!pair($("pairLink").value)) { $("pairLinkErr").textContent = "That isn’t the setup link."; return; }
+    $("pairLink").value = ""; $("pairLinkErr").textContent = ""; status(); flush();
+  };
+  window.addEventListener("hashchange", function () { if (pair(location.hash)) { status(); flush(); } });
+  function drawList() {
+    var all = sales().slice().reverse(), paid = all.filter(function (s) { return /Card|Cash/.test(s.paid); });
+    var count = 0, money = 0; paid.forEach(function (s) { count += s.items.length; money += s.paidCents; });
+    $("lSum").textContent = all.length ? count + (count === 1 ? " jacket" : " jackets") + " sold, " + dollars(money) + " taken with tax" : "No sales yet.";
+    var ul = $("lRows"); ul.textContent = "";
+    all.forEach(function (s) {
+      var li = el("li"), b = el("button"); b.type = "button";
+      b.appendChild(el("span", "", s.name)); b.appendChild(el("b", "", dollars(sums(s.items).total)));
+      b.appendChild(el("small", "", s.items.map(function (j) { return j.what; }).join("; ")));
+      b.appendChild(el("small", /Not paid/.test(s.paid) || s.rev > (s.sent || 0) ? "warn" : "", s.paid + (s.rev > (s.sent || 0) ? ", not sent yet" : "")));
+      b.onclick = function () { $("list").close(); view.paying = s.id; view.resumed = true; show("Pay"); };
+      li.appendChild(b); ul.appendChild(li);
+    });
+    $("lTools").hidden = !unsent().length;
+  }
+  $("bList").onclick = function () { $("list").showModal(); drawList(); };
+  $("bShut").onclick = function () { $("list").close(); };
+  $("bSend").onclick = function () { var l = sales(); l.forEach(function (s) { delete s.refused; }); put("-sales", l); $("bSend").textContent = "Sending…"; flush().then(function () { $("bSend").textContent = "Send again"; }); };
+  function orderText(o) { var out = []; eachOrderField(function (k, label) { if (o[k]) out.push(label + ": " + o[k]); }); return out; }
+  $("bUnsent").onclick = function () {
+    copy(unsent().map(function (s) {
+      var t = sums(s.items);
+      return [new Date(s.at).toLocaleString(), s.name, s.email, s.phone, s.items.map(function (j) { return j.what + " " + dollars(j.cents); }).join("; "),
+        "Tax " + dollars(t.tax), "Total " + dollars(t.total), s.paid + " " + dollars(s.paidCents), s.delivery, s.address, s.apt, s.make].concat(Object.keys(s.order || {}).length ? orderText(s.order) : []).filter(Boolean).join("\n");
+    }).join("\n\n"), $("bUnsent"), "Copy unsent sales");
+  };
+
+  if (view.screen === "Done") { view.screen = "Sale"; if (view.draft.id) view.draft = blank(); }
+  show(view.screen); status(); flush();
+})();
+
+</script>
+</body>
+</html>
