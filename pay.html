@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7Qr1wal/r/aJubigbrXM9Qy3Iof/lSGi1DgT3gnGCXk='; style-src 'sha256-WFJNZZMslkGFSBYFDeFXEukhWK1PrMVRVBHVK/vT2EA='; img-src 'self' data:; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f2ec">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.png">
+<title>Card payment</title>
+<style>
+:root { --paper:#f5f2ec; --ink:#1c1814; --soft:#6b6157; --hair:#cfc6ba; --red:#9f0f17; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html { background:var(--paper); -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; }
+body { font:18px/1.4 ui-serif,"New York","Iowan Old Style",Baskerville,Georgia,serif; color:var(--ink);
+  padding:max(28px, env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom, 0px)); max-width:520px; margin:0 auto; }
+h1 { font-weight:400; font-size:34px; line-height:1.15; }
+#text { color:var(--soft); margin-top:10px; font-size:19px; } #text.warn { color:var(--red); }
+dl { margin-top:26px; } .ln { display:grid; grid-template-columns:1fr auto; gap:16px; padding:11px 0; border-bottom:1px solid var(--hair); }
+dd { font-variant-numeric:lining-nums tabular-nums; } dt { overflow-wrap:anywhere; } .ln.total { font-size:26px; border-bottom:0; }
+#who { color:var(--soft); }
+button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+.go { display:block; width:100%; margin-top:30px; background:var(--ink); color:var(--paper); min-height:62px; font-size:21px; }
+.link { margin-top:22px; min-height:44px; font-size:18px; text-decoration:underline; text-underline-offset:4px; }
+button:active { opacity:.8; } button:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="head" aria-live="polite">Card payment</h1>
+  <p id="text" aria-live="polite"></p>
+  <dl id="sale" hidden>
+    <div class="ln"><dt id="who"></dt><dd></dd></div>
+    <div class="ln"><dt id="what"></dt><dd id="price"></dd></div>
+    <div class="ln"><dt>Sales tax, 8.875%</dt><dd id="tax"></dd></div>
+    <div class="ln total"><dt>Total</dt><dd id="total"></dd></div>
+  </dl>
+  <button type="button" class="go" id="go" hidden>Charge in Square</button>
+  <button type="button" class="link" id="again" hidden>Try again</button>
+</main>
+<script>
+// Money, shared by the page and the tests. Everything is in whole cents.
+var TAX_PER_100K = 8875; // New York City, 8.875%
+
+function taxCents(c) { return Math.floor((c * TAX_PER_100K + 50000) / 100000); } // half a cent rounds up
+
+// Tax for each jacket in one sale. The parts always add up to the tax on the whole sale.
+function splitTax(prices) {
+  var run = 0, done = 0;
+  return prices.map(function (p) {
+    run += p;
+    var t = taxCents(run) - done;
+    done += t;
+    return t;
+  });
+}
+
+// "1,500", "$1500.50" -> cents; anything else -> null.
+function toCents(s) {
+  s = String(s == null ? '' : s).replace(/[$,\s]/g, '');
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
+  return Math.round(Number(s) * 100);
+}
+
+function dollars(c) {
+  var s = (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return '$' + s;
+}
+
+// The order form: [section, lines, note, when]. A line's third item is the reminder of what to write.
+// "when": body is for bespoke; fit and muslin are for made to measure (a pinned muslin); fitted is for both.
+// Made to order has none of them. The body's numbers and the muslin's letters match the printed measuring guide
+// (measuring/), which reads them here.
+var ORDER_FORM = [
+  ['Style', [['how', 'Maker, read first'], ['style', 'Style name'], ['size', 'Style size']]],
+  ['Materials', [['leather', 'Leather article'], ['leatherColor', 'Leather color'], ['lining', 'Lining type'], ['liningColor', 'Lining color']]],
+  ['Trims', [['zipColor', 'Zipper color'], ['zipSize', 'Zipper size'], ['zipTape', 'Zipper tape']]],
+  ['Fit', [['fFit', 'Fit wanted', 'close, regular or roomy'], ['fUnder', 'Worn under it', 'T-shirt, shirt, sweater'],
+    ['fBody', 'Body', 'posture, shoulders, left or right']], '', 'fitted'],
+  ['Muslin', [['muslin', 'Muslin'], ['chest', 'Chest check', 'client 40, muslin 43 1/2'], ['addTo', 'Add', 'where, and the total to add'], ['pins', 'Pins', 'where, and the total taken out']], '', 'fit'],
+  ['Point of measure', [
+    ['mHeight', 'Height', 'against a wall, shoes off'],
+    ['mWaist', 'Natural waist', 'around, at the ribbon: between the lowest rib and the hip bone'],
+    ['mStomach', 'Stomach', 'fullest part, relaxed']], 'inches', 'body'],
+  ['Muslin jackets', [
+    ['mJLength', 'Muslin jacket: Length at HPS, front', 'neck end of the shoulder seam to the hem'],
+    ['mJChest', 'Muslin jacket: Chest', '1″ below the armhole, front + back'],
+    ['mJShoulder', 'Muslin jacket: Across shoulder', 'sleeve seam to sleeve seam, across the back'],
+    ['mJFront', 'Muslin jacket: Across front', '5″ below HPS, armhole seam to seam'],
+    ['mJBack', 'Muslin jacket: Across back', '5″ below HPS, armhole seam to seam'],
+    ['mJWaist', 'Muslin jacket: Waist', '7″ below the armhole, front + back'],
+    ['mJSweep', 'Muslin jacket: Sweep', 'at the hem, front + back'],
+    ['mJArmhole', 'Muslin jacket: Armhole', 'all the way around the seam'],
+    ['mJSleeve', 'Muslin jacket: Sleeve length', 'top of the sleeve seam to the end of the cuff'],
+    ['mJBicep', 'Muslin jacket: Upper sleeve', 'all the way around, 1″ below the armhole'],
+    ['mJElbow', 'Muslin jacket: Sleeve at the elbow (H/W)', 'all the way around, halfway down the sleeve'],
+    ['mJCuff', 'Muslin jacket: Cuff width', 'all the way around the end']], 'upper body', 'muslin'],
+  ['Muslin pants', [
+    ['mPWaist', 'Muslin pants: Waist', 'top of the waistband, front + back'],
+    ['mPSeat', 'Muslin pants: Seat', '3″ above the crotch seam, front + back'],
+    ['mPFrontRise', 'Muslin pants: Front rise', 'crotch seam to the top of the waistband'],
+    ['mPBackRise', 'Muslin pants: Back rise', 'crotch seam to the top of the waistband'],
+    ['mPThigh', 'Muslin pants: Thigh', 'all the way around, 1″ below the crotch seam'],
+    ['mPKnee', 'Muslin pants: Knee', 'all the way around, at the client’s knee'],
+    ['mPOpening', 'Muslin pants: Leg opening', 'all the way around the hem'],
+    ['mPOutseam', 'Muslin pants: Outseam', 'side seam, top of the waistband to the hem'],
+    ['mPInseam', 'Muslin pants: Inseam', 'inside seam, crotch to hem']], 'lower body', 'muslin'],
+  ['Jackets', [
+    ['mNeck', 'Neck', 'around the base'],
+    ['mShoulders', 'Shoulders, all around', 'around both arms, widest part of the shoulders'],
+    ['mChest', 'Chest', 'fullest part, over the shoulder blades'],
+    ['mHighChest', 'High chest', 'up in the armpits, above the bust'],
+    ['mUnderbust', 'Underbust', 'women: ribs, right under the bust'],
+    ['mBustPoint', 'Bust point', 'women: HPS to the fullest point'],
+    ['mBustSpan', 'Bust span', 'women: point to point'],
+    ['mShoulder', 'Shoulder length', 'HPS to shoulder bone'],
+    ['mAcrossShoulder', 'Across shoulder', 'bone to bone, straight across the back'],
+    ['mAcrossFront', 'Across front', '5″ below HPS, arm crease to arm crease'],
+    ['mAcrossBack', 'Across back', '5″ below HPS, arm crease to arm crease'],
+    ['mFrontWaist', 'Front waist length', 'HPS over the chest to the ribbon'],
+    ['mCB', 'Center back waist length', 'neck bone to the ribbon'],
+    ['mLength', 'Jacket length', 'finished: HPS, front, to the hem'],
+    ['mSweep', 'Sweep, body', 'around the body where the hem will sit'],
+    ['mArmhole', 'Armhole, body', 'around shoulder bone and armpit'],
+    ['mBicep', 'Upper arm', 'fullest part, relaxed'],
+    ['mElbow', 'Elbow', 'around, arm bent to a right angle'],
+    ['mForearm', 'Forearm', 'fullest part, fist closed'],
+    ['mSleeve', 'Arm length', 'shoulder bone, over the elbow, to wrist bone'],
+    ['mCBSleeve', 'Center back sleeve', 'neck bone, over shoulder bone and elbow, to wrist bone'],
+    ['mWrist', 'Wrist', 'around the wrist bone'],
+    ['mHand', 'Hand', 'around the knuckles, thumb tucked in'],
+    ['mFull', 'Full length', 'long coats: neck bone to ankle bone']], 'upper body', 'body'],
+  ['Pants', [
+    ['mPantsWaist', 'Pants waist', 'around, where the pants will sit'],
+    ['mPantsDrop', 'Pants waist drop', 'ribbon straight down to the pants waist'],
+    ['mHighHip', 'High hip', '2″ below the ribbon'],
+    ['mMidHip', 'Mid hip', '7″ below the ribbon'],
+    ['mSeat', 'Seat', 'fullest part, about 9″ below the ribbon'],
+    ['mCrotchDepth', 'Crotch depth', 'sitting: side of the ribbon to the chair'],
+    ['mFrontRise', 'Front rise', 'ribbon at the front, down to the crotch'],
+    ['mBackRise', 'Back rise', 'crotch, up to the ribbon at the back'],
+    ['mThigh', 'Thigh', 'fullest part, 1″ below the crotch'],
+    ['mKnee', 'Knee', 'around the middle of the kneecap, slightly bent'],
+    ['mCalf', 'Calf', 'fullest part'],
+    ['mAnkle', 'Ankle', 'around the ankle bone'],
+    ['mHeel', 'Heel', 'around the heel and instep'],
+    ['mWaistKnee', 'Waist to knee', 'down the side, ribbon to mid kneecap'],
+    ['mOutseam', 'Outseam', 'down the side, ribbon to outer ankle bone'],
+    ['mInseam', 'Inseam', 'inside leg, crotch to inner ankle bone'],
+    ['mHem', 'Finished inseam', 'shoes on: crotch to the hem wanted']], 'lower body', 'body'],
+  ['Notes', [['notes', 'Notes']]]
+];
+// Written on every fitted order, so the maker knows what the numbers are.
+var HOW_BODY = 'REMINDER: add all the ease for the leather and lining. These are body measurements, one finger under the tape, nothing else added. Only Jacket length and Finished inseam are finished lengths.';
+var HOW_MUSLIN = 'REMINDER: pinned to the fit the client wants, on an unlined muslin, with nothing added for the leather and lining. Muslin measured with the pins in, widths the full way around. Blank = same as the muslin size, except as written in Add, Pins or Notes. Add and Pins are totals.';
+var HOW_PINNED = 'REMINDER: pinned to the fit the client wants, on an unlined muslin, with nothing added for the leather and lining. Pinned muslin sent. Add and Pins are totals.';
+var MAKES = ['Made to order', 'Made to measure', 'Bespoke'];
+var MUSLIN = ['Pinned, goes to the maker', 'Measured, pins out'];
+
+// Card payments handed from the iPad to the iPhone, which opens Square. The Square app id is public, not a secret.
+var SHEET_DOOR = 'https://script.google.com/macros/s/AKfycbwOgPXKgYBSmye-z34ftGcUb4S78j5JFKuhB7IXrEu2h8vAg3MZtgXI33SqDMwJ9s8/exec';
+var SQUARE_APP = 'sq0idp-He5zEjp4VPGnHUKYewZpiA';
+var PAY_PAGE = 'https://allik-alfus.github.io/te-aplomb-sales/pay.html';
+var SQUARE_ADDS_TAX = true; // Square adds its own 8.875%, as it does when the price is typed in by hand
+function squareCents(price) { return SQUARE_ADDS_TAX ? price : price + taxCents(price); }
+
+// The iPhone's side of a card payment. Set up once with the setup link (#k=<key>), which stays on this phone.
+// The iPad's QR code opens this page with #c=<code>; the page shows the sale, opens Square with the amount, and
+// Square comes back here with ?data=<its answer>, which goes to the sheet.
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var CODE = /^[A-Za-z0-9_-]{22}$/, KEY = "te-aplomb-pay-key", WAIT = "te-aplomb-pay-unsent", CALL_MS = 20000;
+  var SAID = {
+    payment_canceled: "Not charged: it was cancelled in Square.",
+    not_logged_in: "Not charged: Square isn’t signed in on this iPhone.",
+    no_network_connection: "Not charged: Square had no connection.",
+    user_not_active: "Not charged: Square isn’t set up on this iPhone.",
+    could_not_perform: "Not charged: Square was busy. Try again."
+  };
+  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function read(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function ask(body) {
+    body.key = read(KEY) || "";
+    var call = window.MOCK_BACKEND ? window.MOCK_BACKEND(body)
+      : fetch(SHEET_DOOR, { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); });
+    return Promise.race([call, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, CALL_MS); })]);
+  }
+  function say(head, text, warn) {
+    $("head").textContent = head; $("text").textContent = text || "";
+    $("text").classList.toggle("warn", !!warn);
+  }
+  function retry(fn) { $("again").hidden = false; $("again").onclick = fn; }
+
+  // Square's answers, kept on this phone (one per code) until the sheet has them, so a payment is never lost.
+  function unsent() { return read(WAIT) || {}; }
+  function hold(r) { var all = unsent(); all[r.state] = r; store(WAIT, all); }
+  function sent(state) { var all = unsent(); delete all[state]; store(WAIT, all); }
+  var current = ""; // the code on screen: an older report still retrying never writes over it
+  function report(r, shown, tries) {
+    shown = shown && r.state === current;
+    var took = r.status === "ok" && (r.transaction_id || r.client_transaction_id);
+    if (shown) { $("go").hidden = true; $("again").hidden = true; }
+    if (shown && took) say("Paid in Square", "Telling the iPad…");
+    return ask({ action: "paid", token: r.state, status: r.status, transaction_id: r.transaction_id || "",
+      client_transaction_id: r.client_transaction_id || "", error_code: r.error_code || "" }).then(function (a) {
+      if (!a || !a.ok) throw new Error((a && a.error) || "refused");
+      sent(r.state);
+      if (!shown) return;
+      if (a.second) say("Second payment on this code", "Square took this sale twice. Refund one of them in Square.", true);
+      else if (a.status === "Paid") say("Paid ✓", "The iPad marks the sale paid by card.");
+      else if (a.status === "Paid on an old code") say("Paid, on an old code", "The sale changed after this code was made. Check the amount in Square, then choose Card on the iPad, or refund it.", true);
+      else if (r.status === "ok") say("Check Square", "Square said it was paid but gave no receipt number. Check Square, then choose Card on the iPad.", true);
+      else { say("Not charged", SAID[a.message] || "Square didn’t take the payment (" + (a.message || "no reason given") + ").", true); retry(function () { load(r.state); }); }
+    }).catch(function (e) {
+      if (/unknown|bad request/.test(e.message)) {
+        sent(r.state);
+        if (shown) say(took ? "Paid in Square" : "Not charged", took ? "The sheet couldn’t take this payment report. On the iPad, choose Card." : "", true);
+        return;
+      }
+      if (shown) say(took ? "Paid in Square" : "Not charged", took ? "Couldn’t reach the sheet yet. Keep this page open, or choose Card on the iPad." : SAID[r.error_code] || "Square didn’t take the payment.", true);
+      if (!took) { sent(r.state); if (shown) retry(function () { load(r.state); }); return; }
+      setTimeout(function () { report(r, shown, (tries || 0) + 1); }, Math.min(30000, 3000 * ((tries || 0) + 1))); // also after a missing key, until setup
+    });
+  }
+
+  // The sale behind a code, and the button that opens Square with it.
+  function load(code) {
+    current = code;
+    $("go").hidden = true; $("again").hidden = true; say("Opening the sale…", "");
+    ask({ action: "get", token: code }).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.error) || "refused");
+      $("who").textContent = c.name; $("what").textContent = c.what;
+      $("price").textContent = dollars(c.price); $("tax").textContent = dollars(c.tax); $("total").textContent = dollars(c.total);
+      $("sale").hidden = false;
+      if (c.status === "Paid") { say("Already paid ✓", "Nothing more to do."); return; }
+      if (c.status === "Paid on an old code") { say("Paid on an old code", "Check the amount in Square before charging again.", true); return; }
+      if (c.status === "Replaced") { say("Old code", "The sale changed. Scan the new code on the iPad.", true); return; }
+      if (c.status !== "Open") { say("Code expired", "On the iPad, go back and tap Pay again.", true); return; }
+      var amount = squareCents(c.price);
+      say("Charge in Square", SQUARE_ADDS_TAX ? "Square shows " + dollars(amount) + " and adds the tax: the customer pays " + dollars(c.total) + "." : "");
+      $("go").textContent = "Charge " + dollars(c.total) + " in Square"; $("go").hidden = false;
+      $("go").onclick = function () {
+        var data = { amount_money: { amount: amount, currency_code: "USD" }, callback_url: PAY_PAGE, client_id: SQUARE_APP, version: "1.3",
+          notes: c.what.slice(0, 400), state: code,
+          options: { supported_tender_types: ["CREDIT_CARD"], auto_return: true, clear_default_fees: !SQUARE_ADDS_TAX } };
+        location.href = "square-commerce-v1://payment/create?data=" + encodeURIComponent(JSON.stringify(data));
+        setTimeout(function () { if (!document.hidden) $("text").textContent = "If Square didn’t open, open it and type " + dollars(amount) + "."; }, 2500);
+      };
+    }).catch(function (e) {
+      say("Couldn’t open the sale", e.message === "device" ? "This iPhone isn’t set up for card payments. Scan the setup code once."
+        : e.message === "unknown" ? "This code isn’t in the sheet. Scan the one on the iPad." : "No connection. Try again, or type the price in Square.", true);
+      retry(function () { load(code); });
+    });
+  }
+
+  // Safari can reuse an open tab for a new code, so the address is read again whenever the # part changes.
+  function route(first) {
+    var q = new URLSearchParams(location.search), back = null, hash = location.hash;
+    var setup = /^#k=([A-Za-z0-9-]{16,64})$/.exec(hash), code = (/^#c=([A-Za-z0-9_-]{22})$/.exec(hash) || [])[1];
+    if (setup || q.has("data")) history.replaceState(null, "", location.pathname); // the key and Square's answer leave the address bar
+    if (setup) store(KEY, setup[1]);
+    if (first && q.has("data")) {
+      try { back = JSON.parse(q.get("data")); } catch (e) { back = null; }
+      if (back && CODE.test(String(back.state || "")) && (back.status === "ok" || back.status === "error")) hold(back); else back = null;
+    }
+    // The newest answer from Square is shown; any older unsent ones are sent quietly.
+    if (first) { var waiting = unsent(); Object.keys(waiting).forEach(function (k) { if (!back || k !== back.state) report(waiting[k], false, 0); }); }
+    if (back) { current = back.state; report(back, true, 0); }
+    else if (setup) { $("sale").hidden = true; $("go").hidden = true; $("again").hidden = true; say("This iPhone is set up", "Card payments from the iPad open here. You can close this page."); }
+    else if (!read(KEY)) say("Set up this iPhone", "Scan the setup code once, then the iPad’s codes open here.", true);
+    else if (code) load(code);
+    else if (first) say("Scan the code on the iPad", "This page opens a card payment in Square.");
+  }
+  route(true);
+  window.addEventListener("hashchange", function () { route(false); });
+})();
+
+</script>
+</body>
+</html>

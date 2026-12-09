@@ -10,7 +10,8 @@ function fresh() {
 self.addEventListener("install", function (e) { self.skipWaiting(); e.waitUntil(fresh()); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener("fetch", function (e) {
-  if (e.request.mode !== "navigate") return;
+  var path = new URL(e.request.url).pathname, home = new URL(PAGE).pathname;
+  if (e.request.mode !== "navigate" || (path !== home && path !== home + "index.html")) return; // only the sales page itself
   var net = fresh();
   e.waitUntil(net.catch(function () {}));
   e.respondWith(Promise.race([net, new Promise(function (_, no) { setTimeout(no, 4000); })])
